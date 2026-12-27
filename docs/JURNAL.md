@@ -349,3 +349,28 @@ conversații fără nicio alarmă falsă, altă dată le-a prins pe toate, cu 2 
 exista repo-ul). Schimbate mult: `pep/protocols.py`, `lab/plc.py`, `lab/tablet.py`,
 `lab/attacker.py`, `ids/suricata/zt-ot.rules`, `pdp/models.py`, `pdp/seed/`. Redenumirea a atins
 aproape toate celelalte fișiere.
+
+---
+
+## README și demo
+
+### Decizii
+
+- **README-ul arată întâi ce face, apoi cum e construit.** Cine deschide pagina vede în câteva secunde
+  o comandă oprită, o aprobare și un întrerupător deschis. Tot textul din terminal e copiat dintr-o
+  rulare reală, iar captura e pagina reală de aprobare.
+- **Limitele sunt pe prima pagină**, nu ascunse în documente: totul e simulat, un dispozitiv deja aflat
+  în stație nu poate fi oprit, iar aprobarea e pentru sesiune, nu pentru o comandă anume.
+- **În demo atacatorul reușește.** Închide la loc întrerupătorul pe care operatorul tocmai l-a deschis cu
+  aprobare. Puteam alege un atac care eșuează, dar ar fi arătat o protecție pe care sistemul nu o are.
+
+### Ce nu a mers prima dată
+
+- **Demo-ul s-a oprit la `outside_window`.** L-am încercat într-o duminică, iar politica de comandă merge
+  doar de luni până vineri. **Soluția:** pasul e scris acum și în `DEMO.md`, și în `ARCHITECTURE.md`, că
+  oricine încearcă proiectul în weekend ar fi pățit la fel.
+- **`session_exists` la a doua încercare**, din cauza unei sesiuni rămase deschisă. **Soluția:** fiecare
+  dublă începe cu închiderea sesiunii vechi, iar la final e un tabel cu ce înseamnă fiecare refuz.
+
+Scenariul din `DEMO.md` a fost verificat cu un script care ia comenzile din document și compară
+răspunsul cu ce scrie în tabel: 10 pași din 10.

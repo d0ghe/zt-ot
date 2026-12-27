@@ -166,7 +166,8 @@ Then open <https://localhost:8443/ui/>. The browser warns about the certificate,
 lab has made its own CA.
 
 Under **Operators**, set a password for `op.lena` and one for `lead.tomas`, and set both shifts
-so that they include the present. Then be Lena:
+so that they include the present. Under **Policies**, `ops-s1-rtu-write` allows switching from Monday to
+Friday, 6 to 22 o'clock in Berlin; empty its time window if it is another time now. Then be Lena:
 
 ```
 docker compose exec tab-s1-01 tablet login op.lena
@@ -179,6 +180,8 @@ docker compose exec tab-s1-01 tablet open rtu-s1-feeder write
 The last one waits until Tomas approves it at <https://localhost:8443/ui/approvals>. Use a
 private window for him. After that, `tablet write rtu-s1-feeder open` opens the breaker, for 30
 minutes, and `tablet read` shows the current drop to zero. `closed` closes it again.
+
+[DEMO.md](DEMO.md) goes the same way as a script for a short video, with a rogue device at the end.
 
 Things worth trying:
 

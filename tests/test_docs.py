@@ -47,11 +47,22 @@ def anchor(heading):
     return re.sub(r"[^\w\- ]", "", heading.lower()).strip().replace(" ", "-")
 
 
+def test_the_readme_leads_somewhere():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    targets = [target for target in re.findall(r"\]\(([^)]+)\)", text) if not target.startswith("https://")]
+    for target in targets:
+        file, _, place = target.partition("#")
+        assert (ROOT / file).is_file(), target
+        assert not place or place in map(anchor, re.findall(r"^#+ (.+)$", DOCS[Path(file).name], re.MULTILINE)), target
+    assert {f"docs/{name}" for name in DOCS} <= set(targets)  # it names every document
+
+
 @pytest.mark.parametrize("name", sorted(DOCS))
 def test_links_and_paths_lead_somewhere(name):
     text = DOCS[name]
     for target in re.findall(r"\]\(([^)]+)\)", text):
         file, _, place = target.partition("#")
+        file = file or name  # a place in the same document
         assert file in DOCS, target
         headings = re.findall(r"^#+ (.+)$", DOCS[file], re.MULTILINE)
         assert not place or place in map(anchor, headings), target
