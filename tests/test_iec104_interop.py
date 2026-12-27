@@ -71,15 +71,18 @@ def their_centre():
     clients = []
 
     def connect(port):
-        client = c104.Client()
+        client = c104.Client(command_timeout_ms=3000)
         clients.append(client)
-        connection = client.add_connection(ip="127.0.0.1", port=port, init=c104.Init.INTERROGATION)
+        connection = client.add_connection(ip="127.0.0.1", port=port, init=c104.Init.MUTED)
         station = connection.add_station(common_address=1)
         position = station.add_point(io_address=1, type=c104.Type.M_DP_NA_1)
         current = station.add_point(io_address=2, type=c104.Type.M_ME_NC_1)
         command = station.add_point(io_address=101, type=c104.Type.C_DC_NA_1)
         command.command_mode = c104.CommandMode.SELECT_AND_EXECUTE
         client.start()
+        # Left to itself, the library connects and then, about once in sixty times, never says a word.
+        until(lambda: connection.is_connected)
+        assert connection.unmute() and connection.interrogation(common_address=1)
         return connection, position, current, command
 
     yield connect

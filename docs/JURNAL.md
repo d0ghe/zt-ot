@@ -372,5 +372,10 @@ aproape toate celelalte fișiere.
 - **`session_exists` la a doua încercare**, din cauza unei sesiuni rămase deschisă. **Soluția:** fiecare
   dublă începe cu închiderea sesiunii vechi, iar la final e un tabel cu ce înseamnă fiecare refuz.
 
+- **Un test pica uneori, dar numai pe GitHub.** Cel în care biblioteca `c104` vorbește prin filtru. Puteam
+  mări timpul de așteptare și ar fi picat mai departe. L-am repetat de 462 de ori cu un ceas pe fiecare
+  mesaj: de 8 ori biblioteca se conecta și nu mai trimitea nimic, deci filtrul nu avea nicio vină.
+  **Soluția:** testul pornește el dialogul, în loc s-o lase pe ea. Apoi 1004 reușite din 1004.
+
 Scenariul din `DEMO.md` a fost verificat cu un script care ia comenzile din document și compară
 răspunsul cu ce scrie în tabel: 10 pași din 10.
