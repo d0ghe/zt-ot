@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ tablet.name }}{% endblock %}
+{% block content %}
+<form class="card" method="post">
+  {{ m.csrf(who) }}
+  {{ m.select("health", "Health", choices.healths, tablet.health, hint="Degraded tablets may only read. Unhealthy ones are blocked and lose their sessions at once.") }}
+  {{ m.field("reason", "Reason", "", hint="Goes into the log.", attrs={"maxlength": 256}) }}
+  <div class="buttons"><button>Save</button><a href="/ui/tablets">Cancel</a></div>
+</form>
+{% endblock %}

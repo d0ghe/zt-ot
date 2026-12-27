@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<form class="card" method="post" action="/ui/login">
+  <input type="hidden" name="next" value="{{ next }}">
+  {{ m.field("username", "Username", username, attrs={"autocomplete": "username", "autocapitalize": "none", "maxlength": 64, "autofocus": none if username else true}) }}
+  {{ m.field("password", "Password", "", type="password", attrs={"autocomplete": "current-password", "maxlength": 256}) }}
+  {{ m.field("totp", "Code", "", hint="The 6 digits from your authenticator app.", attrs={"autocomplete": "one-time-code", "inputmode": "numeric", "maxlength": 7}) }}
+  <button>Log in</button>
+</form>
+{% endblock %}

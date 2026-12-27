@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  {% block refresh %}{% endblock %}
+  <title>{% block title %}{% endblock %} · zt-ot</title>
+  <link rel="stylesheet" href="/ui/static/style.css">
+</head>
+<body>
+{% if who %}
+<header>
+  <a class="brand" href="/ui/">zt-ot</a>
+  <nav aria-label="Pages">
+    {% set pages = [("sessions", "Sessions"), ("approvals", "Approvals"), ("decisions", "Log"), ("policies", "Policies"), ("operators", "Operators"), ("certs", "Certificates"), ("tablets", "Tablets")] %}
+    {% for path, label in pages if who.is_admin or path == "approvals" %}
+    <a href="/ui/{{ path }}"{% if request.url.path.startswith("/ui/" ~ path) %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <form class="me" method="post" action="/ui/logout">
+    <input type="hidden" name="csrf" value="{{ who.csrf }}">
+    <span>{{ who.subject.display_name }}</span>
+    <button class="plain">Log out</button>
+  </form>
+</header>
+{% endif %}
+<main>
+  {% if who and monitor_stations %}
+  <p class="message wait">Monitor mode in {{ monitor_stations | join(", ") }}: what the policies deny there is logged and let through.
+    {%- if who.is_admin %} <a href="/ui/decisions?mode=monitor&amp;verdict=deny">Show it</a>{% endif %}</p>
+  {% endif %}
+  <div class="heading">
+    <h1>{{ self.title() }}</h1>
+    {% block actions %}{% endblock %}
+  </div>
+  {% if note %}<p class="message {{ tone }}" role="status">{{ note }}</p>{% endif %}
+  {% if error %}<p class="message bad" role="alert">{{ error }}</p>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

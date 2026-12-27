@@ -1,0 +1,10 @@
+# zt-ot runs the stock Suricata image and passes everything on the command
+# line (see docker-compose.yml): the three station bridges with -i, the rule file
+# with -S, and the address groups with --set. This file is only a reminder of
+# the variables the rules expect.
+vars:
+  address-groups:
+    PLC_NET: "[10.10.1.0/24,10.10.2.0/24,10.10.3.0/24]"
+    PEPS: "[10.10.1.2,10.10.2.2,10.10.3.2]"
+  port-groups:
+    PLC_PORTS: "[102,502,2404]"

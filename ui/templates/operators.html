@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Operators{% endblock %}
+{% block actions %}<a class="button" href="/ui/operators/new">New operator</a>{% endblock %}
+{% block content %}
+<div class="scroll">
+<table>
+  <thead><tr>
+    <th scope="col">Name</th><th scope="col">Role</th><th scope="col">Group</th><th scope="col">Station and shift</th>
+    <th scope="col">Account</th><th scope="col">Last login with code</th><th scope="col"><span class="hidden">Change</span></th>
+  </tr></thead>
+  <tbody>
+  {% for p in people %}
+  <tr>
+    <td>{{ m.person(p.id, p.display_name) }}</td>
+    <td>{{ p.role }}</td>
+    <td>{{ p.subject_group or "–" }}</td>
+    <td>{% if p.assigned_station %}{{ p.assigned_station }}<br><small>{{ p.shift_window | window }}, {{ p.shift_window.tz }}</small>{% else %}–{% endif %}</td>
+    <td>
+      {% if not p.active %}{{ m.state("disabled", "off") }}
+      {% elif p.id not in enrolled %}{{ m.state("no password yet", "wait") }}
+      {% else %}{{ m.state("active", "good") }}{% endif %}
+    </td>
+    <td class="time">{{ p.last_mfa_at | when }}</td>
+    <td class="do"><a href="/ui/operators/{{ p.id }}/edit">Edit</a> <a href="/ui/operators/{{ p.id }}/credentials">Password</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

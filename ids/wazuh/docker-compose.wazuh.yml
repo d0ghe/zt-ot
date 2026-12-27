@@ -1,0 +1,30 @@
+# The Wazuh manager on its own: it reads what the lab produces and raises alerts.
+#
+#   docker compose -f ids/wazuh/docker-compose.wazuh.yml up -d
+#   docker exec zt-ot-wazuh tail -f /var/ossec/logs/alerts/alerts.json
+#
+# Start the lab with the ids profile first, which creates the volume with Suricata's log. The
+# indexer and the dashboard, Wazuh's web pages, are left out: they want 8 GB. Without them the
+# manager logs that it cannot reach an indexer, which does no harm.
+
+name: zt-ot-wazuh
+
+services:
+  wazuh:
+    image: wazuh/wazuh-manager:4.9.2
+    container_name: zt-ot-wazuh
+    hostname: zt-ot-wazuh
+    restart: unless-stopped
+    mem_limit: 2g
+    volumes:
+      # The image copies this directory over its own configuration at the start. Mounting into
+      # /var/ossec/etc instead keeps it from installing that configuration at all.
+      - ./ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ./local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+      - suricata-logs:/var/log/suricata:ro
+      - ./feed:/var/log/zt-ot:ro
+
+volumes:
+  suricata-logs:
+    external: true
+    name: zt-ot_suricata-logs

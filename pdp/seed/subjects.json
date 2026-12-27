@@ -1,0 +1,59 @@
+[
+  {
+    "id": "op.lena",
+    "display_name": "Lena Vogt",
+    "subject_group": "operators",
+    "assigned_station": "station-1",
+    "shift_window": {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "06:00", "end": "14:00", "tz": "Europe/Berlin"}
+  },
+  {
+    "id": "op.marek",
+    "display_name": "Marek Nowak",
+    "subject_group": "operators",
+    "assigned_station": "station-2",
+    "shift_window": {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "14:00", "end": "22:00", "tz": "Europe/Berlin"}
+  },
+  {
+    "id": "op.sofia",
+    "display_name": "Sofia Lindqvist",
+    "subject_group": "operators",
+    "assigned_station": "station-3",
+    "shift_window": {"days": ["sun", "mon", "tue", "wed", "thu"], "start": "22:00", "end": "06:00", "tz": "Europe/Berlin"}
+  },
+  {
+    "id": "lead.tomas",
+    "display_name": "Tomas Brandt",
+    "subject_group": "operators",
+    "role": "approver",
+    "assigned_station": "station-1",
+    "shift_window": {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "06:00", "end": "14:00", "tz": "Europe/Berlin"}
+  },
+  {
+    "id": "mnt.jonas",
+    "display_name": "Jonas Weber",
+    "subject_group": "maintenance",
+    "assigned_station": "station-2",
+    "shift_window": {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "07:00", "end": "15:00", "tz": "Europe/Berlin"}
+  },
+  {
+    "id": "eng.priya",
+    "display_name": "Priya Raman",
+    "subject_group": "engineering",
+    "role": "approver"
+  },
+  {
+    "id": "eng.karl",
+    "display_name": "Karl Hoffmann",
+    "subject_group": "engineering"
+  },
+  {
+    "id": "vnd.hydroserv",
+    "display_name": "HydroServ remote support",
+    "subject_group": "vendors"
+  },
+  {
+    "id": "adm.ot",
+    "display_name": "OT policy administrator",
+    "role": "admin"
+  }
+]

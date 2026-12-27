@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<form class="card" method="post">
+  {{ m.csrf(who) }}
+  <dl>{% for name, value in facts.items() %}<dt>{{ name }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+  {% if warning %}<p class="warning">{{ warning }}</p>{% endif %}
+  {% if ask_reason %}{{ m.field("reason", "Reason", "", hint="Goes into the log.", attrs={"maxlength": 256, "autofocus": true}) }}{% endif %}
+  <div class="buttons"><button class="danger">{{ button }}</button><a href="{{ back }}">Cancel</a></div>
+</form>
+{% endblock %}

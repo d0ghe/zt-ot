@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Certificates{% endblock %}
+{% block content %}
+<p class="hint">Operators get a certificate on their tablet after logging in. It ends with the shift, and a new one voids the old one. Times are {{ tz }}.</p>
+{% if certs %}
+<div class="scroll">
+<table>
+  <thead><tr>
+    <th scope="col">Operator</th><th scope="col">Tablet</th><th scope="col">Serial</th><th scope="col">Issued</th>
+    <th scope="col">Valid until</th><th scope="col">State</th><th scope="col"><span class="hidden">Revoke</span></th>
+  </tr></thead>
+  <tbody>
+  {% for c in certs %}
+  {% set usable = c.revoked_at is none and c.not_after > now and c.serial == c.pinned_cert_serial %}
+  <tr>
+    <td>{{ m.person(c.subject_id, c.display_name) }}</td>
+    <td>{{ c.tablet_id or "–" }}</td>
+    <td><code title="{{ c.serial }}">{{ c.serial[:12] }}{{ "…" if c.serial | length > 12 }}</code></td>
+    <td class="time">{{ c.issued_at | when }}</td>
+    <td class="time">{{ c.not_after | when }}</td>
+    <td>
+      {% if usable %}{{ m.state("valid", "good") }}
+      {% elif c.revoked_at is not none %}{{ m.state("revoked" if c.revoked_reason != "superseded" else "replaced", "off") }}{% if c.revoked_reason != "superseded" %}<br><small>{{ c.revoked_reason }}</small>{% endif %}
+      {% elif c.not_after <= now %}{{ m.state("expired", "off") }}
+      {% else %}{{ m.state("not in use", "off") }}{% endif %}
+    </td>
+    <td class="do">{% if usable %}<a class="button danger" href="/ui/certs/{{ c.serial }}/revoke">Revoke</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No certificate has been issued yet.</p>
+{% endif %}
+{% endblock %}

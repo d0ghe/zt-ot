@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ "New operator" if is_new else "Operator " ~ values.id }}{% endblock %}
+{% block content %}
+{{ m.problems(errors) }}
+<form class="card" method="post">
+  {{ m.csrf(who) }}
+  {% if is_new %}{{ m.field("id", "Username", values.id, hint="For example op.lena. It cannot be changed later.", attrs={"maxlength": 64, "autocapitalize": "none"}) }}{% endif %}
+  {{ m.field("display_name", "Name", values.display_name) }}
+  <div class="row">
+    {{ m.select("role", "Role", choices.roles, values.role) }}
+    {{ m.field("subject_group", "Group", values.subject_group, hint="Leave it empty for administrators.", list="groups", required=false) }}
+  </div>
+  {{ m.field("assigned_station", "Station", values.assigned_station, hint="Needed for work in the field, together with a shift.", list="zones", required=false) }}
+  {{ m.window_fields("Shift", "Field sessions and certificates end with the shift. An end before the start means the next morning.", values.shift_window, tz) }}
+  <div class="ticks column">
+    {{ m.tick("active", "Account is active", "1", values.active, "Without this, all sessions are cut at once.") }}
+  </div>
+  {{ m.suggestions("groups", known.groups) }}{{ m.suggestions("zones", known.zones) }}
+  <div class="buttons"><button>Save operator</button><a href="/ui/operators">Cancel</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,125 @@
+[
+  {
+    "id": "rtu-s1-feeder",
+    "name": "Station 1 20 kV feeder RTU",
+    "asset_class": "iec104_rtu",
+    "zone": "station-1",
+    "tag": "primary",
+    "address": "10.10.1.10",
+    "port": 2404,
+    "front_address": "10.30.1.10",
+    "pep_id": "pep-station-1"
+  },
+  {
+    "id": "plc-s1-tapchanger",
+    "name": "Station 1 transformer tap changer",
+    "asset_class": "modbus_plc",
+    "zone": "station-1",
+    "tag": "primary",
+    "address": "10.10.1.11",
+    "port": 502,
+    "front_address": "10.30.1.11",
+    "pep_id": "pep-station-1"
+  },
+  {
+    "id": "relay-s1-trafo",
+    "name": "Station 1 transformer protection relay",
+    "asset_class": "iec104_rtu",
+    "zone": "station-1",
+    "tag": "protection",
+    "address": "10.10.1.12",
+    "port": 2404,
+    "front_address": "10.30.1.12",
+    "pep_id": "pep-station-1"
+  },
+  {
+    "id": "tab-s1-01",
+    "name": "Station 1 field tablet",
+    "asset_class": "field_tablet",
+    "zone": "station-1",
+    "tag": "field",
+    "address": "10.20.0.11"
+  },
+  {
+    "id": "plc-s2-turbine",
+    "name": "Station 2 turbine governor",
+    "asset_class": "s7_plc",
+    "zone": "station-2",
+    "tag": "primary",
+    "address": "10.10.2.10",
+    "port": 102,
+    "front_address": "10.30.2.10",
+    "pep_id": "pep-station-2"
+  },
+  {
+    "id": "plc-s2-gate",
+    "name": "Station 2 intake gate",
+    "asset_class": "s7_plc",
+    "zone": "station-2",
+    "tag": "primary",
+    "address": "10.10.2.11",
+    "port": 102,
+    "front_address": "10.30.2.11",
+    "pep_id": "pep-station-2"
+  },
+  {
+    "id": "plc-s2-lubrication",
+    "name": "Station 2 bearing lubrication",
+    "asset_class": "modbus_plc",
+    "zone": "station-2",
+    "tag": "auxiliary",
+    "address": "10.10.2.12",
+    "port": 502,
+    "front_address": "10.30.2.12",
+    "pep_id": "pep-station-2"
+  },
+  {
+    "id": "tab-s2-01",
+    "name": "Station 2 field tablet",
+    "asset_class": "field_tablet",
+    "zone": "station-2",
+    "tag": "field",
+    "address": "10.20.0.21"
+  },
+  {
+    "id": "rtu-s3-gridpoint",
+    "name": "Station 3 grid connection RTU",
+    "asset_class": "iec104_rtu",
+    "zone": "station-3",
+    "tag": "primary",
+    "address": "10.10.3.10",
+    "port": 2404,
+    "front_address": "10.30.3.10",
+    "pep_id": "pep-station-3"
+  },
+  {
+    "id": "inv-s3-01",
+    "name": "Station 3 solar inverter",
+    "asset_class": "modbus_plc",
+    "zone": "station-3",
+    "tag": "primary",
+    "address": "10.10.3.11",
+    "port": 502,
+    "front_address": "10.30.3.11",
+    "pep_id": "pep-station-3"
+  },
+  {
+    "id": "bms-s3-battery",
+    "name": "Station 3 battery management",
+    "asset_class": "modbus_plc",
+    "zone": "station-3",
+    "tag": "protection",
+    "address": "10.10.3.12",
+    "port": 502,
+    "front_address": "10.30.3.12",
+    "pep_id": "pep-station-3"
+  },
+  {
+    "id": "tab-s3-01",
+    "name": "Station 3 field tablet",
+    "asset_class": "field_tablet",
+    "zone": "station-3",
+    "tag": "field",
+    "address": "10.20.0.31"
+  }
+]

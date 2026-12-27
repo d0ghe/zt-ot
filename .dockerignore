@@ -1,0 +1,11 @@
+*
+!pdp
+!pep
+!ui
+!lab
+!ids
+!tls
+**/__pycache__
+**/*.db*
+**/*.key
+**/*.pem

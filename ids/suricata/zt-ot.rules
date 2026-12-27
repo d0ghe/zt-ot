@@ -1,0 +1,52 @@
+# zt-ot intrusion rules. They run on a mirror of each station's switch, so they see every
+# frame to and from the PLCs, the PEP's own traffic included.
+#
+# The one fact that matters: inside a station only the PEP may talk to a PLC. Anything else is
+# a device that should not be there. These rules are written around that fact, not around a
+# list of known bad payloads, so they catch a tool nobody has seen before.
+#
+# Variables, set on the command line in docker-compose.yml:
+#   $PLC_NET  the stations' networks           10.10.1.0/24, 10.10.2.0/24, 10.10.3.0/24
+#   $PEPS     the PEP of each station           10.10.1.2, 10.10.2.2, 10.10.3.2
+#   $PLC_PORTS the control ports               102 (S7), 502 (Modbus), 2404 (IEC 104)
+
+# 1. The core rule. A connection to a PLC's control port from anything but its PEP. This is
+#    a laptop on the station switch, a PLC reaching for another, or a PEP that was stepped
+#    around. In a healthy plant it never fires.
+alert tcp !$PEPS any -> $PLC_NET $PLC_PORTS (msg:"ZT-OT PLC control port reached without the PEP"; flow:to_server; flags:S,12; threshold:type limit, track by_src, count 1, seconds 10; classtype:attempted-admin; priority:1; sid:3100001; rev:1;)
+
+# 2. Scanning from inside the station: one source trying several ports or hosts quickly.
+alert tcp !$PEPS any -> $PLC_NET any (msg:"ZT-OT reconnaissance in a station"; flow:to_server; flags:S,12; threshold:type both, track by_src, count 6, seconds 10; classtype:attempted-recon; priority:2; sid:3100002; rev:1;)
+
+# The rest look at what is said to a PLC. A request does not have to come in one packet, nor
+# alone in it, so none of them counts on where it starts.
+
+# 3. A Modbus write (function 5, 6, 15, 16, 22, 23) reaching a PLC. Writes change the plant,
+#    so every one is logged; the correlator later says which had no approved session. Suricata
+#    reads Modbus itself, which has to be switched on, see docker-compose.yml.
+alert modbus any any -> $PLC_NET any (msg:"ZT-OT Modbus write to a PLC"; flow:to_server; modbus: access write; classtype:attempted-admin; priority:1; sid:3100003; rev:2;)
+
+# Suricata does not read S7 and IEC 104. Rules 4 to 7 look at each packet, so ten commands
+# are ten alerts. Rules 8 and 9 look at the connection as a whole and find what was cut to fit
+# in no packet. They speak once per connection, and only if the others have been silent on it.
+
+# 4. An S7 write (write variable, function 0x05) reaching a PLC.
+alert tcp-pkt any any -> $PLC_NET 102 (msg:"ZT-OT S7 write to a PLC"; flow:to_server,established; content:"|02 f0 80 32 01|"; content:"|05|"; distance:8; within:1; flowbits:set,ztot.seen; classtype:attempted-admin; priority:1; sid:3100004; rev:2;)
+
+# 5. An S7 stop or program-download request: the dangerous S7 functions. Function group
+#    0x28..0x29 (PLC control, stop/start) or 0x1a..0x1f (download/upload).
+alert tcp-pkt any any -> $PLC_NET 102 (msg:"ZT-OT S7 stop or program change on a PLC"; flow:to_server,established; content:"|02 f0 80 32 01|"; pcre:"/\x02\xf0\x80\x32\x01.{8}[\x1a-\x1f\x28\x29]/s"; flowbits:set,ztot.seen; classtype:attempted-admin; priority:1; sid:3100005; rev:2;)
+
+# 6. An IEC 104 command: a breaker, a step or a set point (types 45-51, with time stamp
+#    58-64), for one point, activated or cancelled.
+alert tcp-pkt any any -> $PLC_NET 2404 (msg:"ZT-OT IEC 104 command to a PLC"; flow:to_server,established; content:"|68|"; pcre:"/\x68[\x0e-\xfd].{4}[\x2d-\x33\x3a-\x40]\x01[\x06\x08\x46\x48\x86\x88\xc6\xc8]/s"; flowbits:set,ztot.seen; classtype:attempted-admin; priority:1; sid:3100006; rev:1;)
+
+# 7. IEC 104 messages that change the RTU itself: clock, restart (103, 105, 106), parameters
+#    (110-113) and files (120-127).
+alert tcp-pkt any any -> $PLC_NET 2404 (msg:"ZT-OT IEC 104 restart or change of a PLC"; flow:to_server,established; content:"|68|"; pcre:"/\x68[\x0d-\xfd].{4}[\x67\x69\x6a\x6e-\x71\x78-\x7f]\x01/s"; flowbits:set,ztot.seen; classtype:attempted-admin; priority:1; sid:3100007; rev:1;)
+
+# 8. What 4 and 5 look for, in pieces. No engineering tool has a reason to send it like that.
+alert tcp-stream any any -> $PLC_NET 102 (msg:"ZT-OT S7 write or stop in pieces to a PLC"; flow:to_server,established; flowbits:isnotset,ztot.seen; content:"|02 f0 80 32 01|"; pcre:"/\x02\xf0\x80\x32\x01.{8}[\x05\x1a-\x1f\x28\x29]/s"; classtype:attempted-admin; priority:1; sid:3100008; rev:1;)
+
+# 9. What 6 and 7 look for, in pieces.
+alert tcp-stream any any -> $PLC_NET 2404 (msg:"ZT-OT IEC 104 command or change in pieces to a PLC"; flow:to_server,established; flowbits:isnotset,ztot.seen; content:"|68|"; pcre:"/\x68[\x0d-\xfd].{4}(?:[\x2d-\x33\x3a-\x40]\x01[\x06\x08\x46\x48\x86\x88\xc6\xc8]|[\x67\x69\x6a\x6e-\x71\x78-\x7f]\x01)/s"; classtype:attempted-admin; priority:1; sid:3100009; rev:1;)

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ "New policy" if is_new else "Policy " ~ values.id }}{% endblock %}
+{% block content %}
+{{ m.problems(errors) }}
+<form class="card" method="post">
+  {{ m.csrf(who) }}
+  {% if is_new %}{{ m.field("id", "ID", values.id, hint="For example ops-s1-rtu-read. It cannot be changed later.", attrs={"maxlength": 64}) }}{% endif %}
+  <fieldset>
+    <legend>Who may do what, where</legend>
+    <div class="row">
+      {{ m.select("effect", "Effect", choices.effects, values.effect) }}
+      {{ m.field("subject_group", "Group", values.subject_group, list="groups") }}
+      {{ m.field("source_zone", "Source zone", values.source_zone, hint="Where the operator connects from.", list="source-zones") }}
+    </div>
+    <div class="row">
+      {{ m.field("zone", "Zone", values.zone, hint="Station of the PLC.", list="zones") }}
+      {{ m.select("asset_class", "Asset class", choices.asset_classes, values.asset_class) }}
+      {{ m.field("tag", "Tag", values.tag, list="tags") }}
+    </div>
+    <div class="ticks" role="group" aria-label="Actions">
+      {% for action in choices.actions %}{{ m.tick("actions", action | title, action, action in values.actions) }}{% endfor %}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Conditions</legend>
+    <div class="row">
+      {{ m.field("mfa_max_age_s", "Login valid for", values.mfa_max_age_s, hint="Seconds since the last login with a code.", type="number", attrs={"min": 1}) }}
+      {{ m.field("max_session_s", "Longest session", values.max_session_s, hint="Seconds, 28800 at most. Also the limit while the PDP is down.", type="number", attrs={"min": 1, "max": 28800}) }}
+    </div>
+    <div class="ticks column">
+      {{ m.tick("require_approval", "A second person has to approve", "1", values.require_approval, "Required if writing or programming is allowed.") }}
+      {{ m.tick("require_pep", "Only through a PEP", "1", values.require_pep, "Required for PLCs.") }}
+    </div>
+  </fieldset>
+  {{ m.window_fields("Time window", "Leave it empty to allow any time. An end before the start means the next morning.", values.window, tz) }}
+  {{ m.select("log_level", "Log level", choices.log_levels, values.log_level) }}
+  {{ m.suggestions("groups", known.groups) }}{{ m.suggestions("zones", known.zones) }}{{ m.suggestions("tags", known.tags) }}{{ m.suggestions("source-zones", known.source_zones) }}
+  <div class="buttons"><button>Save policy</button><a href="/ui/policies">Cancel</a></div>
+</form>
+{% endblock %}

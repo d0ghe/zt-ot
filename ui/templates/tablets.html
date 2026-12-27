@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Tablets{% endblock %}
+{% block content %}
+<p class="hint">Tablets report their own health once per shift. An unhealthy one stays blocked until you change its state here. Times are {{ tz }}.</p>
+<div class="scroll">
+<table>
+  <thead><tr>
+    <th scope="col">Tablet</th><th scope="col">Zone</th><th scope="col">Address</th><th scope="col">Health</th>
+    <th scope="col">Last report</th><th scope="col"><span class="hidden">Change</span></th>
+  </tr></thead>
+  <tbody>
+  {% for t in tablets %}
+  <tr>
+    <td>{{ m.person(t.id, t.name) }}</td>
+    <td>{{ t.zone }}</td>
+    <td><code>{{ t.address }}</code></td>
+    <td>
+      {% if t.health != "unhealthy" and (t.health == "unknown" or t.health_checked_at <= stale_before) %}{{ m.state("no recent report", "off") }}
+      {% else %}{{ m.state(t.health, {"healthy": "good", "degraded": "wait", "unhealthy": "bad"}[t.health]) }}{% endif %}
+    </td>
+    <td class="time">{{ t.health_checked_at | when }}</td>
+    <td class="do"><a href="/ui/tablets/{{ t.id }}/health">Change</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

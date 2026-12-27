@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Policies{% endblock %}
+{% block actions %}<a class="button" href="/ui/policies/new">New policy</a>{% endblock %}
+{% block content %}
+<p class="hint">Whatever no policy allows is denied. A deny wins over every allow for the same access. Changes reach open sessions at their next check.</p>
+{% if policies %}
+<div class="scroll">
+<table>
+  <thead><tr>
+    <th scope="col">Policy</th><th scope="col">Effect</th><th scope="col">Group</th><th scope="col">Actions</th>
+    <th scope="col">On</th><th scope="col">From</th><th scope="col">When</th><th scope="col">Longest session</th>
+    <th scope="col"><span class="hidden">Change</span></th>
+  </tr></thead>
+  <tbody>
+  {% for p in policies %}
+  <tr>
+    <td><code>{{ p.id }}</code></td>
+    <td>{{ m.state(p.effect, "good" if p.effect == "allow" else "bad") }}{% if p.require_approval %}<br><small>with approval</small>{% endif %}</td>
+    <td>{{ p.subject_group }}</td>
+    <td>{{ p.actions | join(", ") }}</td>
+    <td>{{ p.zone }}<br><small>{{ p.asset_class | words }}, {{ p.tag }}</small></td>
+    <td>{{ p.source_zone }}</td>
+    <td>{{ p.window | window }}{% if p.window %}<br><small>{{ p.window.tz }}</small>{% endif %}</td>
+    <td class="time">{{ p.max_session_s | duration if p.effect == "allow" else "–" }}</td>
+    <td class="do"><a href="/ui/policies/{{ p.id }}/edit">Edit</a> <a href="/ui/policies/{{ p.id }}/delete">Delete</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">There are no policies, so every request is denied.</p>
+{% endif %}
+{% endblock %}

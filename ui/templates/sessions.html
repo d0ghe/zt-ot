@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block refresh %}<meta http-equiv="refresh" content="{{ refresh_s }};url=/ui/sessions">{% endblock %}
+{% block title %}Live sessions{% endblock %}
+{% block content %}
+<p class="hint">Reloads every {{ refresh_s }} seconds. Times are {{ tz }}.</p>
+{% if sessions %}
+<div class="scroll">
+<table class="stack">
+  <thead><tr>
+    <th scope="col">Operator</th><th scope="col">PLC</th><th scope="col">Action</th><th scope="col">State</th>
+    <th scope="col">From</th><th scope="col">Started</th><th scope="col">Ends in</th><th scope="col"><span class="hidden">Kill</span></th>
+  </tr></thead>
+  <tbody>
+  {% for s in sessions %}
+  <tr>
+    <td data-label="Operator">{{ m.person(s.subject_id, s.display_name) }}</td>
+    <td data-label="PLC">{{ m.person(s.asset_id, s.asset_name) }}</td>
+    <td data-label="Action">{{ s.action }}</td>
+    <td data-label="State">
+      {% if s.state == "pending_approval" %}{{ m.state("waiting for approval", "wait") }}
+      {% elif s.ttl_expires_at < overdue_before %}{{ m.state("PEP silent", "bad") }}<br><small>since {{ s.last_seen_at | when }}</small>
+      {% else %}{{ m.state("active", "good") }}{% endif %}
+    </td>
+    <td data-label="From"><code>{{ s.source_ip }}</code><br><small>{{ s.tablet_id or s.source_zone }}</small></td>
+    <td class="time" data-label="Started">{{ s.started_at | when }}</td>
+    <td class="time" data-label="Ends in">{{ s.expires_at | left if s.expires_at else "–" }}</td>
+    <td class="do">
+      <a href="/ui/decisions?session_id={{ s.id }}">Log</a>
+      <a class="button danger" href="/ui/sessions/{{ s.id }}/kill">Kill</a>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">Nobody is connected to a PLC right now.</p>
+{% endif %}
+{% endblock %}

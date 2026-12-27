@@ -1,0 +1,43 @@
+<!--
+  Two sources, one place to look.
+
+  Suricata's alerts say what happened on the wire and not whether it was allowed: an operator's
+  approved write and a rogue one look alike. So a write by itself only gets a middle level.
+  Reaching a PLC without the PEP is never allowed, and gets a high one.
+
+  The correlator's incidents have been read against the PDP's log. Those are the ones to be
+  woken up for.
+
+  86601 is Wazuh's own rule for a Suricata alert. The rules here have to hang below it, or it
+  takes the event first.
+-->
+<group name="zt_ot,suricata,">
+  <rule id="100200" level="12">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">^3100001$</field>
+    <description>zt-ot: $(src_ip) reached PLC $(dest_ip) without the PEP</description>
+  </rule>
+  <rule id="100201" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">^3100002$</field>
+    <description>zt-ot: $(src_ip) is scanning a station</description>
+  </rule>
+  <rule id="100202" level="5">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id">^3100003$|^3100004$|^3100005$|^3100006$|^3100007$|^3100008$|^3100009$</field>
+    <description>zt-ot: $(src_ip) sent PLC $(dest_ip) a change: $(alert.signature)</description>
+  </rule>
+</group>
+
+<group name="zt_ot,incident,">
+  <rule id="100210" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="program">^zt-ot-correlator$</field>
+    <description>zt-ot incident: $(kind) on $(asset) from $(src_ip)</description>
+  </rule>
+  <rule id="100211" level="14">
+    <if_sid>100210</if_sid>
+    <field name="severity">^high$</field>
+    <description>zt-ot HIGH incident: $(kind) on $(asset) from $(src_ip)</description>
+  </rule>
+</group>

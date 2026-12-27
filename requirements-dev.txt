@@ -1,0 +1,5 @@
+-r pdp/requirements.txt
+-r pep/requirements.txt
+pytest==9.2.0
+PyYAML==6.0.5
+c104==2.2.1  # an IEC 104 that is not ours, for tests/test_iec104_interop.py

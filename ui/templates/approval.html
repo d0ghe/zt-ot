@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ approval.display_name }} wants to {{ approval.action }}{% endblock %}
+{% block content %}
+{% if relogin %}<p><a class="button" href="/ui/login?next=/ui/approvals/{{ approval.id }}">Log in again</a></p>{% endif %}
+<form class="card" method="post">
+  {{ m.csrf(who) }}
+  <dl>
+    <dt>PLC</dt><dd>{{ approval.asset_name }} <code>{{ approval.asset_id }}</code></dd>
+    <dt>Action</dt><dd>{{ approval.action }}</dd>
+    <dt>Operator</dt><dd>{{ approval.display_name }} <code>{{ approval.requested_by }}</code></dd>
+    <dt>From</dt><dd>{{ approval.tablet_id or approval.source_zone }}</dd>
+    <dt>Policy</dt><dd><code>{{ approval.policy_id }}</code></dd>
+    <dt>Asked at</dt><dd>{{ approval.requested_at | when }} ({{ tz }})</dd>
+    <dt>Time left</dt><dd>{{ approval.expires_at | left }}</dd>
+  </dl>
+  {% if who.is_admin %}
+  <p class="hint">Only approvers can decide this.</p>
+  <p><a href="/ui/approvals">Back to the list</a></p>
+  {% else %}
+  {# Enter in the note presses the first button of a form. This one does nothing, so that it never approves. #}
+  <button disabled hidden></button>
+  {{ m.field("note", "Note", "", hint="Optional. Goes into the log.", required=false, attrs={"maxlength": 256}) }}
+  <div class="buttons">
+    <button name="decision" value="approve">Approve</button>
+    <button class="danger" name="decision" value="deny">Deny</button>
+    <a href="/ui/approvals">Back to the list</a>
+  </div>
+  {% endif %}
+</form>
+{% endblock %}

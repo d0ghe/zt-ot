@@ -1,0 +1,45 @@
+# /etc/wireguard/wg0.conf on the host of pep-station-1.
+#
+# The public keys below belong to nobody: their private keys were thrown away. Replace
+# them with your own. On each device:
+#
+#   umask 077; wg genkey > /etc/wireguard/wg0.key; wg pubkey < /etc/wireguard/wg0.key
+#
+# Then one shared key for each pair of tablet and PEP. WireGuard's own key exchange does not
+# hold against a quantum computer, and the PLC traffic has nothing else around it. Carry it
+# to both devices by hand, for example when the tablet is handed out, not over the network:
+#
+#   umask 077; wg genpsk > /etc/wireguard/tab-s1-01.psk
+
+[Interface]
+# The PEP itself, followed by one front address for each PLC in the station.
+Address = 10.20.0.1/24, 10.30.1.10/32, 10.30.1.11/32, 10.30.1.12/32
+ListenPort = 51820
+# The firewall is in place before the interface accepts a key, and so before any peer.
+PreUp = /opt/zt-ot/pep/iptables.sh apply
+PostUp = wg set %i private-key /etc/wireguard/%i.key
+PostUp = wg set %i peer W/8RS0KTuT3y9gGT+TPU5KhjvlPbVnRkAY3z4SEt8EA= preshared-key /etc/wireguard/tab-s1-01.psk
+
+[Peer]
+# tab-s1-01. AllowedIPs ties the key to the address stored for this tablet in the PDP, and
+# that address is how the PEP and the PDP know which tablet a session comes from. Keep it
+# to the tablet's own /32.
+PublicKey = W/8RS0KTuT3y9gGT+TPU5KhjvlPbVnRkAY3z4SEt8EA=
+AllowedIPs = 10.20.0.11/32
+
+# The other end, /etc/wireguard/wg0.conf on tab-s1-01:
+#
+#   [Interface]
+#   Address = 10.20.0.11/32
+#   PostUp = wg set %i private-key /etc/wireguard/%i.key
+#   PostUp = wg set %i peer hDFIRSnBNER13IsVXiPYon8awciIwbK1YaC9eVn5xhA= preshared-key /etc/wireguard/tab-s1-01.psk
+#
+#   [Peer]
+#   # pep-station-1. The tablet has a route to the PEP and to the front addresses, and none
+#   # to the PLCs' own network, 10.10.1.0/24.
+#   PublicKey = hDFIRSnBNER13IsVXiPYon8awciIwbK1YaC9eVn5xhA=
+#   Endpoint = pep-station-1.plant.example:51820
+#   AllowedIPs = 10.20.0.1/32, 10.30.1.0/24
+#   # Keeps the path open through NAT, and lets the tunnel recover by itself after a
+#   # loss of coverage.
+#   PersistentKeepalive = 25

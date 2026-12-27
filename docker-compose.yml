@@ -1,0 +1,311 @@
+# The whole system on one machine, in front of simulated PLCs. docs/ARCHITECTURE.md says
+# how to start it, and what is different in a plant.
+#
+#   ZT_MONITOR_STATIONS   stations in monitor mode, such as "station-2,station-3"   none
+#   ZT_TZ              time zone of the admin pages                     UTC
+#   ZT_UI_PORT         port of the admin pages on this machine          8443
+#   ZT_TLS_GROUPS      key exchange the PDP and the PEPs accept         X25519MLKEM768
+#
+# Networks, from the outside in:
+#
+#   office     administrators and approvers -> PDP
+#   field      stands in for the mobile network: tablets -> PEPs, WireGuard only
+#   control    PEPs <-> PDP
+#   station-N     the PLCs of one station and its PEP, nobody else
+
+name: zt-ot
+
+x-hardened: &hardened
+  restart: on-failure
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-pep: &pep
+  <<: *hardened
+  build: {context: ., dockerfile: pep/Dockerfile}
+  image: zt-ot-pep
+  # For the firewall and the tunnel, and for changing to the agent's user. The agent
+  # itself has none of these.
+  cap_add: [NET_ADMIN, SETGID, SETPCAP, SETUID]
+  sysctls:
+    net.ipv4.ip_forward: "0"
+    # Lets the agent listen on the ports of the PLCs without being root.
+    net.ipv4.ip_unprivileged_port_start: "0"
+  tmpfs: [/run]
+  depends_on:
+    setup: {condition: service_completed_successfully}
+  healthcheck:
+    # The API opens last, once the PDP has told the PEP which PLCs it has.
+    test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1', 8443), 2)"]
+    interval: 5s
+    start_period: 30s
+
+x-pep-environment: &pep-environment
+  ZT_PDP_URL: https://pdp:8443
+  ZT_SOURCE_ZONES: 10.20.0.0/24=field
+  ZT_TLS_CERT: /etc/zt-ot/tls.crt
+  ZT_TLS_KEY: /etc/zt-ot/tls.key
+  ZT_TLS_CA: /etc/zt-ot/ca.crt
+  ZT_OPERATOR_CA: /etc/zt-ot/operator-ca.crt
+  ZT_TLS_GROUPS: ${ZT_TLS_GROUPS:-X25519MLKEM768}
+  PDP_IP: 10.50.0.5
+
+x-lab: &lab
+  build: {context: ., dockerfile: lab/Dockerfile}
+  image: zt-ot-lab
+
+x-plc: &plc
+  <<: [*lab, *hardened]
+  user: nobody
+  init: true
+
+x-iec104: &iec104
+  <<: *plc
+  command: [python, -m, lab.plc, iec104]
+
+x-s7: &s7
+  <<: *plc
+  command: [python, -m, lab.plc, s7]
+
+x-modbus: &modbus
+  <<: *plc
+  command: [python, -m, lab.plc, modbus]
+
+x-tablet: &tablet
+  <<: [*lab, *hardened]
+  cap_add: [NET_ADMIN]
+  init: true
+  tmpfs: [/run]
+  command: [sh, -c, "wg-quick up /etc/zt-ot/wg0.conf && exec sleep infinity"]
+
+services:
+  # Makes keys and certificates, then stops.
+  setup:
+    <<: *lab
+    command: [python, -m, lab.setup, /secrets]
+    network_mode: none
+    environment:
+      LAB_PEPS: '{"pep-station-1": "192.0.2.11", "pep-station-2": "192.0.2.12", "pep-station-3": "192.0.2.13"}'
+    volumes:
+      - ca:/secrets/ca
+      - pdp-secrets:/secrets/pdp
+      - pep-station-1-secrets:/secrets/pep-station-1
+      - pep-station-2-secrets:/secrets/pep-station-2
+      - pep-station-3-secrets:/secrets/pep-station-3
+      - tab-s1-01-secrets:/secrets/tab-s1-01
+      - tab-s2-01-secrets:/secrets/tab-s2-01
+      - tab-s3-01-secrets:/secrets/tab-s3-01
+
+  pdp:
+    <<: *hardened
+    build: {context: ., dockerfile: pdp/Dockerfile}
+    image: zt-ot-pdp
+    depends_on:
+      setup: {condition: service_completed_successfully}
+    environment:
+      ZT_JWT_SECRET_FILE: /etc/zt-ot/jwt.secret
+      ZT_TLS_CERT: /etc/zt-ot/tls.crt
+      ZT_TLS_KEY: /etc/zt-ot/tls.key
+      ZT_TLS_CA: /etc/zt-ot/ca.crt
+      ZT_OPERATOR_CA_CERT: /etc/zt-ot/operator-ca.crt
+      ZT_OPERATOR_CA_KEY: /etc/zt-ot/operator-ca.key
+      ZT_TLS_GROUPS: ${ZT_TLS_GROUPS:-X25519MLKEM768}
+      ZT_MONITOR_STATIONS: ${ZT_MONITOR_STATIONS:-}
+      ZT_TZ: ${ZT_TZ:-UTC}
+    volumes:
+      - pdp-secrets:/etc/zt-ot:ro
+      - pdp-data:/var/lib/zt-ot
+    networks:
+      office:
+      control: {ipv4_address: 10.50.0.5}
+    ports: ["127.0.0.1:${ZT_UI_PORT:-8443}:8443"]
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1', 8443), 2)"]
+      interval: 5s
+      start_period: 30s
+
+  pep-station-1:
+    <<: *pep
+    environment:
+      <<: *pep-environment
+      ZT_PEP_ID: pep-station-1
+      STATION_NET: 10.10.1.0/24
+      FRONT_NET: 10.30.1.0/24
+      PLCS: 10.10.1.10:2404 10.10.1.11:502 10.10.1.12:2404
+    volumes: ["pep-station-1-secrets:/etc/zt-ot:ro"]
+    networks:
+      field: {ipv4_address: 192.0.2.11}
+      control: {ipv4_address: 10.50.0.11}
+      station-1: {ipv4_address: 10.10.1.2}
+
+  pep-station-2:
+    <<: *pep
+    environment:
+      <<: *pep-environment
+      ZT_PEP_ID: pep-station-2
+      STATION_NET: 10.10.2.0/24
+      FRONT_NET: 10.30.2.0/24
+      PLCS: 10.10.2.10:102 10.10.2.11:102 10.10.2.12:502
+    volumes: ["pep-station-2-secrets:/etc/zt-ot:ro"]
+    networks:
+      field: {ipv4_address: 192.0.2.12}
+      control: {ipv4_address: 10.50.0.12}
+      station-2: {ipv4_address: 10.10.2.2}
+
+  pep-station-3:
+    <<: *pep
+    environment:
+      <<: *pep-environment
+      ZT_PEP_ID: pep-station-3
+      STATION_NET: 10.10.3.0/24
+      FRONT_NET: 10.30.3.0/24
+      PLCS: 10.10.3.10:2404 10.10.3.11:502 10.10.3.12:502
+    volumes: ["pep-station-3-secrets:/etc/zt-ot:ro"]
+    networks:
+      field: {ipv4_address: 192.0.2.13}
+      control: {ipv4_address: 10.50.0.13}
+      station-3: {ipv4_address: 10.10.3.2}
+
+  tab-s1-01:
+    <<: *tablet
+    depends_on: {pep-station-1: {condition: service_healthy}}
+    volumes: ["tab-s1-01-secrets:/etc/zt-ot:ro"]
+    networks: {field: {ipv4_address: 192.0.2.101}}
+
+  tab-s2-01:
+    <<: *tablet
+    depends_on: {pep-station-2: {condition: service_healthy}}
+    volumes: ["tab-s2-01-secrets:/etc/zt-ot:ro"]
+    networks: {field: {ipv4_address: 192.0.2.102}}
+
+  tab-s3-01:
+    <<: *tablet
+    depends_on: {pep-station-3: {condition: service_healthy}}
+    volumes: ["tab-s3-01-secrets:/etc/zt-ot:ro"]
+    networks: {field: {ipv4_address: 192.0.2.103}}
+
+  rtu-s1-feeder:
+    <<: *iec104
+    networks: {station-1: {ipv4_address: 10.10.1.10}}
+  plc-s1-tapchanger:
+    <<: *modbus
+    networks: {station-1: {ipv4_address: 10.10.1.11}}
+  relay-s1-trafo:
+    <<: *iec104
+    networks: {station-1: {ipv4_address: 10.10.1.12}}
+
+  plc-s2-turbine:
+    <<: *s7
+    networks: {station-2: {ipv4_address: 10.10.2.10}}
+  plc-s2-gate:
+    <<: *s7
+    networks: {station-2: {ipv4_address: 10.10.2.11}}
+  plc-s2-lubrication:
+    <<: *modbus
+    networks: {station-2: {ipv4_address: 10.10.2.12}}
+
+  rtu-s3-gridpoint:
+    <<: *iec104
+    networks: {station-3: {ipv4_address: 10.10.3.10}}
+  inv-s3-01:
+    <<: *modbus
+    networks: {station-3: {ipv4_address: 10.10.3.11}}
+  bms-s3-battery:
+    <<: *modbus
+    networks: {station-3: {ipv4_address: 10.10.3.12}}
+
+  # Watches a mirror of every station's switch and raises alerts. On this one machine it reads
+  # the stations' bridges directly; a plant gives it a span port per station. Off by default:
+  #   docker compose --profile ids up -d
+  suricata:
+    image: jasonish/suricata:8.0.9
+    network_mode: host
+    cap_add: [NET_ADMIN, NET_RAW, SYS_NICE]
+    depends_on:
+      pep-station-1: {condition: service_healthy}
+      pep-station-2: {condition: service_healthy}
+      pep-station-3: {condition: service_healthy}
+    profiles: [ids]
+    restart: on-failure
+    command:
+      - -S
+      - /rules/zt-ot.rules
+      - -i
+      - ztot-s1
+      - -i
+      - ztot-s2
+      - -i
+      - ztot-s3
+      - -l
+      - /var/log/suricata
+      - --set
+      - vars.address-groups.PLC_NET=[10.10.1.0/24,10.10.2.0/24,10.10.3.0/24]
+      - --set
+      - vars.address-groups.PEPS=[10.10.1.2,10.10.2.2,10.10.3.2]
+      - --set
+      - vars.port-groups.PLC_PORTS=[102,502,2404]
+      # Picks up connections that were already open when the sensor started, after one more
+      # request and answer. Those of a control centre can be weeks old.
+      - --set
+      - stream.midstream=true
+      # Off in Suricata's own configuration. The rule for Modbus writes needs it.
+      - --set
+      - app-layer.protocols.modbus.enabled=yes
+    volumes:
+      - ./ids/suricata/zt-ot.rules:/rules/zt-ot.rules:ro
+      - suricata-logs:/var/log/suricata
+
+  # A rogue device in station 1, for trying the rules out:
+  #   docker compose --profile attack run --rm attacker
+  attacker:
+    <<: [*lab, *hardened]
+    profiles: [attack]
+    command: [python, -m, lab.attacker, station-1]
+    networks: {station-1: {}}
+
+  # Reads the alerts against the PDP's log and prints the incidents:
+  #   docker compose --profile ids run --rm correlator
+  correlator:
+    <<: [*lab, *hardened]
+    profiles: [ids]
+    user: "10001"  # the PDP's user, the only one that may read its database
+    command: [python, -m, ids.correlate, --eve, /var/log/suricata/eve.json, --db, /data/ztot.db]
+    network_mode: none  # it reads two files
+    tmpfs: [/tmp]  # the snapshot of the PDP database is copied here; the rest stays read-only
+    volumes:
+      - suricata-logs:/var/log/suricata:ro
+      - pdp-data:/data:ro
+
+networks:
+  office:
+  field:
+    internal: true
+    ipam: {config: [{subnet: 192.0.2.0/24}]}
+  control:
+    internal: true
+    ipam: {config: [{subnet: 10.50.0.0/24}]}
+  station-1:
+    internal: true
+    driver_opts: {com.docker.network.bridge.name: ztot-s1}
+    ipam: {config: [{subnet: 10.10.1.0/24}]}
+  station-2:
+    internal: true
+    driver_opts: {com.docker.network.bridge.name: ztot-s2}
+    ipam: {config: [{subnet: 10.10.2.0/24}]}
+  station-3:
+    internal: true
+    driver_opts: {com.docker.network.bridge.name: ztot-s3}
+    ipam: {config: [{subnet: 10.10.3.0/24}]}
+
+volumes:
+  ca:
+  pdp-data:
+  pdp-secrets:
+  pep-station-1-secrets:
+  pep-station-2-secrets:
+  pep-station-3-secrets:
+  tab-s1-01-secrets:
+  tab-s2-01-secrets:
+  tab-s3-01-secrets:
+  suricata-logs:

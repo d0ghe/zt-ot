@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Decision log{% endblock %}
+{% block content %}
+<form class="filter" method="get" action="/ui/decisions">
+  {{ m.field("subject_id", "Who", values.subject_id, required=false) }}
+  {{ m.field("resource", "On what", values.resource, required=false) }}
+  {{ m.select("kind", "Kind", choices.kinds, values.kind, any="any") }}
+  {{ m.field("action", "Action", values.action, required=false) }}
+  {{ m.select("verdict", "Verdict", choices.effects, values.verdict, any="any") }}
+  {{ m.field("reason", "Reason", values.reason, required=false) }}
+  {{ m.select("mode", "Mode", choices.modes, values.mode, any="any") }}
+  {{ m.field("since", "Since", values.since, type="datetime-local", required=false) }}
+  {{ m.field("until", "Before", values.until, type="datetime-local", required=false) }}
+  {% if values.session_id %}{{ m.field("session_id", "Session", values.session_id, required=false) }}{% endif %}
+  <div class="buttons"><button>Filter</button><a href="/ui/decisions">Clear</a></div>
+</form>
+{% if rows %}
+<p class="hint">Newest first. Times are {{ tz }}.</p>
+<div class="scroll">
+<table class="log">
+  <thead><tr>
+    <th scope="col">Time</th><th scope="col">Kind</th><th scope="col">Who</th><th scope="col">Action</th>
+    <th scope="col">On what</th><th scope="col">Verdict</th><th scope="col">Reason</th><th scope="col">Details</th>
+  </tr></thead>
+  <tbody>
+  {% for d in rows %}
+  <tr>
+    <td class="time">{{ d.decided_at | when }}</td>
+    <td>{{ d.kind }}</td>
+    <td><code>{{ d.subject_id }}</code></td>
+    <td>{{ d.action | words }}</td>
+    <td><code>{{ d.resource }}</code></td>
+    <td>{{ m.state(d.verdict, "good" if d.verdict == "allow" else "bad") }}{% if d.mode == "monitor" and d.verdict == "deny" %}<br><small>let through</small>{% endif %}</td>
+    <td>{{ d.reason | words }}</td>
+    <td><details><summary>Show</summary>
+      <dl>
+        <dt>Policy</dt><dd>{{ d.policy_id or "none" }}</dd>
+        <dt>Session</dt><dd>{% if d.session_id %}<a href="/ui/decisions?session_id={{ d.session_id }}">{{ d.session_id }}</a>{% else %}none{% endif %}</dd>
+        <dt>Mode</dt><dd>{{ d.mode }}</dd>
+        <dt>TTL</dt><dd>{{ d.ttl_s }} s</dd>
+        <dt>Latency</dt><dd>{{ "%.1f" | format(d.latency_ms) }} ms</dd>
+      </dl>
+      <pre>{{ d.context | pretty }}</pre>
+    </details></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if older %}<p><a href="{{ older }}">Older entries</a></p>{% endif %}
+{% elif not error %}
+<p class="empty">No entries match this filter.</p>
+{% endif %}
+{% endblock %}

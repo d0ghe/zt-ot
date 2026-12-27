@@ -1,0 +1,17 @@
+# Which key exchange OpenSSL may use, for every TLS connection of the process that is started
+# with OPENSSL_CONF pointing here. Python 3.12 has no call for it.
+#
+# ZT_TLS_GROUPS must be set. X25519MLKEM768 is X25519 and ML-KEM-768 together and needs
+# OpenSSL 3.5. An OpenSSL that does not know a name does not say so, which is why the PDP and
+# the PEP check at the start what they really offer; see tls/__init__.py.
+
+openssl_conf = zt_ot
+
+[zt_ot]
+ssl_conf = ssl
+
+[ssl]
+system_default = every_context
+
+[every_context]
+Groups = $ENV::ZT_TLS_GROUPS

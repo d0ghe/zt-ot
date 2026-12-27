@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block refresh %}<meta http-equiv="refresh" content="{{ refresh_s }};url=/ui/approvals">{% endblock %}
+{% block title %}Waiting for approval{% endblock %}
+{% block content %}
+<p class="hint">Oldest first. Reloads every {{ refresh_s }} seconds.</p>
+{% if approvals %}
+<div class="scroll">
+<table class="stack">
+  <thead><tr>
+    <th scope="col">Operator</th><th scope="col">Wants to</th><th scope="col">PLC</th><th scope="col">From</th>
+    <th scope="col">Time left</th><th scope="col"><span class="hidden">Review</span></th>
+  </tr></thead>
+  <tbody>
+  {% for a in approvals %}
+  <tr>
+    <td data-label="Operator">{{ m.person(a.requested_by, a.display_name) }}</td>
+    <td data-label="Wants to">{{ m.state(a.action, "wait") }}</td>
+    <td data-label="PLC">{{ m.person(a.asset_id, a.asset_name) }}</td>
+    <td data-label="From">{{ a.tablet_id or a.source_zone }}</td>
+    <td class="time" data-label="Time left">{{ a.expires_at | left }}</td>
+    <td class="do"><a class="button" href="/ui/approvals/{{ a.id }}">{{ "Details" if who.is_admin else "Review" }}</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No requests are waiting.</p>
+{% endif %}
+{% endblock %}

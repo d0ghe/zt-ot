@@ -1,0 +1,63 @@
+{% macro csrf(who) %}<input type="hidden" name="csrf" value="{{ who.csrf }}">{% endmacro %}
+
+{% macro field(name, label, value, hint="", list="", type="text", required=true, attrs={}) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else "" }}"
+    {%- if list %} list="{{ list }}"{% endif %}
+    {%- if required %} required{% endif %}
+    {%- if hint %} aria-describedby="{{ name }}-hint"{% endif %}
+    {{- " " }}{{ attrs | xmlattr }}>
+  {% if hint %}<small id="{{ name }}-hint">{{ hint }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select(name, label, options, value, hint="", any="") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}"{% if hint %} aria-describedby="{{ name }}-hint"{% endif %}>
+    {% if any %}<option value="">{{ any }}</option>{% endif %}
+    {% for option in options %}
+    <option value="{{ option }}"{% if option == value %} selected{% endif %}>{{ option | words }}</option>
+    {% endfor %}
+  </select>
+  {% if hint %}<small id="{{ name }}-hint">{{ hint }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro tick(name, label, value, checked, hint="") %}
+<label class="tick"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if checked %} checked{% endif %}> {{ label }}{% if hint %} <small>{{ hint }}</small>{% endif %}</label>
+{% endmacro %}
+
+{% macro suggestions(id, values) %}
+<datalist id="{{ id }}">{% for value in values %}<option value="{{ value }}">{% endfor %}</datalist>
+{% endmacro %}
+
+{% macro window_fields(legend, hint, value, default_tz) %}
+{% set value = value or {"days": [], "start": "", "end": "", "tz": default_tz} %}
+<fieldset>
+  <legend>{{ legend }}</legend>
+  <p class="hint">{{ hint }}</p>
+  <div class="ticks">
+    {% for day in choices.days %}{{ tick("days", day | title, day, day in value.days) }}{% endfor %}
+  </div>
+  <div class="row">
+    {{ field("start", "From", value.start, type="time", required=false) }}
+    {{ field("end", "Until", value.end, type="time", required=false) }}
+    {{ field("tz", "Time zone", value.tz, required=false) }}
+  </div>
+</fieldset>
+{% endmacro %}
+
+{% macro problems(errors) %}
+{% if errors %}
+<div class="message bad" role="alert">
+  <p>Not saved:</p>
+  <ul>{% for line in errors %}<li>{{ line }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro state(text, tone) %}<span class="state {{ tone }}">{{ text }}</span>{% endmacro %}
+
+{% macro person(id, name) %}<span class="strong">{{ name }}</span><br><code>{{ id }}</code>{% endmacro %}
